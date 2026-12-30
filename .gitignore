@@ -3,4 +3,7 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
-data/
+data/*
+!data/processed_products.csv
+!data/processed_products.json
+
