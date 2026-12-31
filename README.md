@@ -7,6 +7,7 @@ A Python pipeline that scrapes product listings and details from [Books to Scrap
 ```text
 AI product Scraper/
 ├── main.py              # Entry point: orchestrates scraping, AI processing, and export
+├── api.py               # Simple FastAPI server (/health, /products, /scrape)
 ├── scraper/
 │   └── scraper.py       # Web scraper using requests + BeautifulSoup
 ├── ai/
@@ -68,6 +69,20 @@ You can also run the scraper standalone to generate only `data/raw_products.csv`
 ```bash
 python scraper/scraper.py
 ```
+
+### Run as a Simple API (FastAPI)
+
+Start the server:
+```bash
+uvicorn api:app --reload
+```
+
+Interactive API docs will be available at `http://127.0.0.1:8000/docs`.
+
+Available endpoints:
+- `GET /health` — Check if the API is running.
+- `GET /products` — Return processed products from `data/processed_products.json`.
+- `POST /scrape?limit=5` — Trigger scraping + AI enrichment (1–50 products), save outputs to `data/`, and return the JSON result.
 
 ---
 
