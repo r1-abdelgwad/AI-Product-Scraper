@@ -1,3 +1,4 @@
+import logging
 import os
 import time
 import pandas as pd
@@ -6,17 +7,24 @@ from scraper.scraper import scrape_products
 from ai.processor import process_product
 
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+
 def main():
 
     os.makedirs("data", exist_ok=True)
 
     # Step 1: Scrape products
-    print("Starting web scraping...")
+    logger.info("Starting web scraping...")
 
     df = scrape_products(limit=20)
 
     if df.empty:
-        print("No products were collected.")
+        logger.warning("No products were collected.")
         return
 
     df.to_csv(
@@ -25,10 +33,10 @@ def main():
         encoding="utf-8-sig"
     )
 
-    print(f"Collected {len(df)} products.")
+    logger.info("Collected %d products.", len(df))
 
     # Step 2: AI Processing
-    print("Starting AI processing...")
+    logger.info("Starting AI processing...")
 
     ai_results = []
 
@@ -68,8 +76,8 @@ def main():
         force_ascii=False
     )
 
-    print("AI processing completed!")
-    print("Output saved successfully.")
+    logger.info("AI processing completed!")
+    logger.info("Output saved successfully.")
 
 
 if __name__ == "__main__":

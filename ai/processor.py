@@ -1,12 +1,16 @@
 
-import os
 import json
+import logging
+import os
+import time
 
 from groq import Groq
 from dotenv import load_dotenv
 
 
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 api_key = os.getenv("GROQ_API_KEY")
 if not api_key:
@@ -15,7 +19,7 @@ if not api_key:
 client = Groq(api_key=api_key)
 
 
-def process_product(product):
+def process_product(product, max_retries=3, backoff_factor=1.0):
 
     prompt = f"""
     You are a product data analysis assistant.
@@ -42,29 +46,40 @@ def process_product(product):
     }}
     """
 
-    try:
-        response = client.chat.completions.create(
-            model="openai/gpt-oss-20b",
-            messages=[{"role": "user", "content": prompt}],
-            response_format={"type": "json_object"},
-        )
-        result = json.loads(response.choices[0].message.content)
+    product_name = product.get("name")
 
-        return {
-            "summary": result.get("summary"),
-            "ai_category": result.get("ai_category"),
-            "keywords": result.get("keywords", [])
-        }
+    for attempt in range(1, max_retries + 1):
+        try:
+            response = client.chat.completions.create(
+                model="openai/gpt-oss-20b",
+                messages=[{"role": "user", "content": prompt}],
+                response_format={"type": "json_object"},
+            )
+            result = json.loads(response.choices[0].message.content)
 
-    except Exception as error:
+            logger.info("AI processed product: %s", product_name)
+            return {
+                "summary": result.get("summary"),
+                "ai_category": result.get("ai_category"),
+                "keywords": result.get("keywords", [])
+            }
 
-        print(
-            f"AI processing failed for "
-            f"{product.get('name')}: {error}"
-        )
+        except Exception as error:
+            if attempt < max_retries:
+                wait_time = backoff_factor * (2 ** (attempt - 1))
+                logger.warning(
+                    "AI processing attempt %d/%d failed for '%s': %s. Retrying in %.1fs...",
+                    attempt, max_retries, product_name, error, wait_time
+                )
+                time.sleep(wait_time)
+            else:
+                logger.error(
+                    "AI processing failed for '%s' after %d attempts: %s",
+                    product_name, max_retries, error
+                )
 
-        return {
-            "summary": None,
-            "ai_category": None,
-            "keywords": []
-        }
+    return {
+        "summary": None,
+        "ai_category": None,
+        "keywords": []
+    }

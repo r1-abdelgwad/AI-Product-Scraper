@@ -14,7 +14,7 @@ AI product Scraper/
 ├── requirements.txt     # Python dependencies
 ├── .env.example         # Environment variable template
 ├── .gitignore           # Excludes secrets (.env), generated data, and caches
-└── data/                # Generated output (created automatically, gitignored)
+└── data/                # Generated output (sample processed files tracked; raw_products.csv gitignored)
     ├── raw_products.csv
     ├── processed_products.csv
     └── processed_products.json
@@ -76,6 +76,11 @@ python scraper/scraper.py
 ### Why This Scraping Approach?
 - The target site (`books.toscrape.com`) serves static HTML, so **`requests` + `BeautifulSoup`** is fast, lightweight, and avoids the overhead of headless browsers (like Selenium or Playwright).
 - The scraper follows pagination links (`li.next a`), visits each product's detail page to collect its full description and breadcrumb category, sets explicit UTF-8 encoding (`response.encoding = "utf-8"`) to prevent garbled currency symbols, uses a custom `User-Agent` header with timeouts, and adds polite delays (`time.sleep`) between requests.
+
+### Retry Handling & Logging
+- **HTTP retries:** `scraper/scraper.py` uses a `requests.Session` configured with `urllib3.util.retry.Retry` (3 retries, exponential backoff, retrying on `429, 500, 502, 503, 504`).
+- **AI API retries:** `ai/processor.py` retries failed Groq API calls and JSON parsing errors up to 3 times with exponential backoff (`1s`, `2s`, `4s`) before falling back to empty values.
+- **Structured logging:** `main.py` configures Python's `logging` module with timestamp, level, module name, and message across the pipeline so progress, retries, and failures are easy to trace.
 
 ### How Missing Data Is Handled
 - **Optional HTML elements:** Missing price, rating, description, or breadcrumb category values safely default to `None` instead of crashing.
