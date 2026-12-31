@@ -77,6 +77,8 @@ def run_scrape(limit: int = Query(default=5, ge=1, le=50)):
         force_ascii=False,
     )
 
-    records = final_df.to_dict(orient="records")
+    with open(PROCESSED_JSON, "r", encoding="utf-8") as f:
+        records = json.load(f)
+
     logger.info("API scrape completed: %d products saved.", len(records))
     return {"count": len(records), "products": records}
